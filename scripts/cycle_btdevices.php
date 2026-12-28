@@ -16,6 +16,19 @@ set_time_limit(0);
 $db = new mysql(DB_HOST, '', DB_USER, DB_PASSWORD, DB_NAME);
 
 include_once("./load_settings.php");
+
+$btdevices_lang = defined('SETTINGS_SITE_LANGUAGE') ? SETTINGS_SITE_LANGUAGE : '';
+if ($btdevices_lang && file_exists(ROOT . 'languages/btdevices_' . $btdevices_lang . '.php')) {
+    include_once(ROOT . 'languages/btdevices_' . $btdevices_lang . '.php');
+}
+if (file_exists(ROOT . 'languages/btdevices_default.php')) {
+    include_once(ROOT . 'languages/btdevices_default.php');
+}
+function btdevices_text($key, $default)
+{
+    $name = 'LANG_' . $key;
+    return defined($name) ? constant($name) : $default;
+}
 include_once(DIR_MODULES . "control_modules/control_modules.class.php");
 
 $ctl = new control_modules();
@@ -39,7 +52,7 @@ $last_scan = 0;
 $sql = "update btdevices set FOUND = 0";
 SQLExec($sql);
 
-echo "Running bluetooth scanner\n";
+echo btdevices_text('BTDEVICES_LOG_RUNNING', 'Running bluetooth scanner') . "\n";
 
 while (1)
 {
@@ -64,7 +77,7 @@ while (1)
       } else {
          //reset bluetooth
          if (time()-$reset_time > $reset_perion) {
-            echo date('Y/m/d H:i:s') . ' Reset bluetooth'. PHP_EOL;
+            echo date('Y/m/d H:i:s') . ' ' . btdevices_text('BTDEVICES_LOG_RESET', 'Reset bluetooth') . PHP_EOL;
             exec($bts_reset);
             $reset_time = time();
          }
@@ -109,7 +122,7 @@ while (1)
                if (!$bt_devices[$mac]) {
                   //&& !$first_run
                   //new device found
-                  echo date('Y/m/d H:i:s') . ' Device found: ' . $mac . PHP_EOL;
+                  echo date('Y/m/d H:i:s') . ' ' . sprintf(btdevices_text('BTDEVICES_LOG_DEVICE_FOUND', 'Device found: %s'), $mac) . PHP_EOL;
 
                   $sqlQuery = "SELECT * 
                                FROM btdevices 
@@ -119,7 +132,7 @@ while (1)
                   $previous_found = $rec['LAST_FOUND'];
                   $rec['FOUND'] = 1;
                   $rec['LAST_FOUND'] = date('Y/m/d H:i:s');
-                  $rec['LOG'] = 'Device found ' . date('Y/m/d H:i:s') . "\n" . $rec['LOG'];
+                  $rec['LOG'] = sprintf(btdevices_text('BTDEVICES_LOG_FOUND', 'Device found %s'), date('Y/m/d H:i:s')) . "\n" . $rec['LOG'];
 
                   //if (!$rec['ID'] && $title != '(unknown)')
                   if (!$rec['ID']) {
@@ -128,9 +141,9 @@ while (1)
                      $rec['MAC'] = strtolower($mac);
 
                      if ($title != '')
-                        $rec['TITLE'] = 'Устройство: ' . $title;
+                        $rec['TITLE'] = sprintf(btdevices_text('BTDEVICES_DEVICE_NAME', 'Device: %s'), $title);
                      else
-                        $rec['TITLE'] = 'Новое устройство';
+                        $rec['TITLE'] = btdevices_text('BTDEVICES_NEW_DEVICE', 'New device');
 
                      $new = 1;
 
@@ -170,7 +183,7 @@ while (1)
                   $rec['FOUND'] = 1;
 
                   if ($title != '' && $title != '(unknown)') {
-                     $rec['TITLE'] = 'Устройство: ' . $title;
+                     $rec['TITLE'] = sprintf(btdevices_text('BTDEVICES_DEVICE_NAME', 'Device: %s'), $title);
                   }
 
                   if ($rec['ID']) {
@@ -185,7 +198,7 @@ while (1)
       foreach ($bt_devices as $k => $v) {
          if ($last_scan - $v >= 300) {
             //device removed
-            echo date('Y/m/d H:i:s') . ' Device gone: ' . $k . PHP_EOL;
+            echo date('Y/m/d H:i:s') . ' ' . sprintf(btdevices_text('BTDEVICES_LOG_DEVICE_GONE', 'Device gone: %s'), $k) . PHP_EOL;
 
             $user = array();
             $sqlQuery = "SELECT * 
@@ -195,7 +208,7 @@ while (1)
             $rec  = SQLSelectOne($sqlQuery);
 
             if ($rec['ID']) {
-               $rec['LOG'] = 'Device lost ' . date('Y/m/d H:i:s') . "\n" . $rec['LOG'];
+               $rec['LOG'] = sprintf(btdevices_text('BTDEVICES_LOG_LOST', 'Device lost %s'), date('Y/m/d H:i:s')) . "\n" . $rec['LOG'];
                $rec['FOUND'] = 0;
                SQLUpdate('btdevices', $rec);
 
